@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Poople Solver</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --background: #05060a;
+      --surface: rgba(14, 19, 26, 0.85);
+      --line: rgba(148, 163, 184, 0.14);
+      --text: #eaf2f8;
+      --muted: #93a3b5;
+      --accent: #5eead4;
+      --accent-2: #34d9ff;
+      --accent-3: #a78bfa;
+      --accent-4: #ff6ec7;
+      --accent-ink: #04131a;
+      --danger: #ff6b9d;
+      --ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-height: 100%; background: var(--background); }
+
+    body {
+      position: relative;
+      display: grid;
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      place-items: center;
+      overflow-x: hidden;
+      background:
+        radial-gradient(900px 600px at 14% -10%, rgba(52, 217, 255, 0.07), transparent 60%),
+        radial-gradient(800px 560px at 90% 4%, rgba(167, 139, 250, 0.07), transparent 60%),
+        radial-gradient(760px 620px at 50% 112%, rgba(94, 234, 212, 0.05), transparent 62%),
+        var(--background);
+      color: var(--text);
+      font-family: "Space Grotesk", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 72%);
+      pointer-events: none;
+      content: "";
+    }
+
+    .ambient {
+      position: fixed;
+      z-index: 1;
+      inset: -12vmax;
+      background:
+        radial-gradient(38vmax 30vmax at 30% 32%, rgba(52, 217, 255, 0.12), transparent 70%),
+        radial-gradient(34vmax 28vmax at 70% 60%, rgba(167, 139, 250, 0.11), transparent 70%),
+        radial-gradient(30vmax 26vmax at 48% 82%, rgba(94, 234, 212, 0.09), transparent 70%);
+      opacity: 0.9;
+      pointer-events: none;
+      will-change: transform;
+      animation: drift 48s ease-in-out infinite alternate;
+    }
+
+    .vignette {
+      position: fixed;
+      z-index: 2;
+      inset: 0;
+      background: radial-gradient(circle at 50% 34%, transparent 0, rgba(5, 6, 10, 0.22) 46%, rgba(5, 6, 10, 0.88) 100%);
+      pointer-events: none;
+    }
+
+    main {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      width: min(100% - 48px, 520px);
+      justify-items: center;
+      gap: 32px;
+      padding: 48px 0;
+    }
+
+    h1 {
+      position: relative;
+      margin: 0;
+      background: linear-gradient(100deg, #7df9d0 0%, #34d9ff 26%, #a78bfa 52%, #ff6ec7 76%, #7df9d0 100%);
+      background-size: 200% 100%;
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      font-size: clamp(42px, 7.4vw, 68px);
+      font-weight: 600;
+      letter-spacing: -0.045em;
+      line-height: 1;
+      filter: drop-shadow(0 0 20px rgba(52, 217, 255, 0.12));
+      animation: flow 24s linear infinite;
+    }
+
+    h1::after {
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      width: 64px;
+      height: 2px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, transparent, rgba(52, 217, 255, 0.7), rgba(167, 139, 250, 0.7), transparent);
+      box-shadow: 0 0 10px rgba(52, 217, 255, 0.45);
+      transform: translateX(-50%);
+      content: "";
+    }
+
+    form {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      width: 100%;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid rgba(94, 234, 212, 0.14);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(16, 21, 30, 0.78), rgba(9, 12, 18, 0.82));
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.03) inset,
+        0 20px 50px -34px rgba(0, 0, 0, 0.95);
+    }
+
+    input, button {
+      height: 48px;
+      border-radius: 10px;
+      font: inherit;
+    }
+
+    input {
+      min-width: 0;
+      padding: 0 16px;
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      outline: 0;
+      background: rgba(5, 8, 13, 0.6);
+      color: var(--text);
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 16px;
+      letter-spacing: 0.1em;
+      text-transform: lowercase;
+      transition: border-color 160ms var(--ease), background-color 160ms var(--ease), box-shadow 160ms var(--ease);
+    }
+
+    input::placeholder {
+      color: rgba(148, 163, 184, 0.55);
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    input:hover { border-color: rgba(148, 163, 184, 0.2); }
+
+    input:focus {
+      border-color: rgba(52, 217, 255, 0.5);
+      background: rgba(6, 11, 17, 0.8);
+      box-shadow: 0 0 0 3px rgba(52, 217, 255, 0.08), 0 0 14px -6px rgba(52, 217, 255, 0.4);
+    }
+
+    input:-webkit-autofill {
+      -webkit-text-fill-color: var(--text);
+      -webkit-box-shadow: 0 0 0 1000px #070c12 inset;
+      transition: background-color 9999s ease-out;
+    }
+
+    button {
+      padding: 0 20px;
+      border: 0;
+      background: linear-gradient(120deg, #5eead4 0%, #34d9ff 48%, #a78bfa 100%);
+      color: var(--accent-ink);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      box-shadow: 0 8px 22px -14px rgba(52, 217, 255, 0.6);
+      transition: filter 160ms var(--ease), transform 100ms var(--ease), box-shadow 160ms var(--ease);
+    }
+
+    button:hover {
+      filter: brightness(1.06) saturate(1.05);
+      box-shadow: 0 10px 26px -14px rgba(52, 217, 255, 0.7);
+    }
+
+    button:active { transform: scale(0.98); }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent-2);
+      outline-offset: 3px;
+    }
+
+    button:disabled {
+      cursor: wait;
+      background: #16202b;
+      color: #6f8091;
+      box-shadow: none;
+    }
+
+    #output:empty { display: none; }
+
+    #output {
+      display: grid;
+      justify-items: center;
+      width: 100%;
+      padding-top: 8px;
+    }
+
+    .tree {
+      display: grid;
+      justify-items: center;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .tree li {
+      display: grid;
+      justify-items: center;
+    }
+
+    .tree li:not(:last-child)::after {
+      width: 1px;
+      height: 28px;
+      background: linear-gradient(180deg, rgba(52, 217, 255, 0.5), rgba(167, 139, 250, 0.28), rgba(52, 217, 255, 0.06));
+      content: "";
+    }
+
+    .node {
+      min-width: 112px;
+      padding: 14px 20px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 14px 30px -22px rgba(0, 0, 0, 0.9);
+      color: var(--text);
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      text-align: center;
+    }
+
+    .tree li:last-child .node {
+      border-color: rgba(94, 234, 212, 0.45);
+      color: #7df3d6;
+      text-shadow: 0 0 12px rgba(94, 234, 212, 0.35);
+      box-shadow: 0 0 20px -10px rgba(94, 234, 212, 0.4);
+    }
+
+    .message {
+      color: var(--danger);
+      font-size: 14px;
+      letter-spacing: 0.01em;
+      text-shadow: 0 0 14px rgba(255, 107, 157, 0.35);
+    }
+
+    ::selection {
+      background: rgba(52, 217, 255, 0.28);
+      color: #ffffff;
+    }
+
+    @keyframes flow {
+      to { background-position: 200% 50%; }
+    }
+
+    @keyframes drift {
+      from { transform: translate3d(-2%, -1.5%, 0); }
+      to { transform: translate3d(2%, 1.5%, 0); }
+    }
+
+    @media (max-width: 440px) {
+      main { width: min(100% - 32px, 520px); }
+      form { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <main>
+    <h1>Poople Solver</h1>
+    <form id="solver-form">
+      <input id="word-input" type="text" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="4" placeholder="Enter a word" aria-label="Word" required>
+      <button id="solve-button" type="submit">Solve</button>
+    </form>
+    <div id="output" aria-live="polite"></div>
+  </main>
+
+  <script>
+    const form = document.querySelector('#solver-form');
+    const input = document.querySelector('#word-input');
+    const button = document.querySelector('#solve-button');
+    const output = document.querySelector('#output');
+
+    function message(text) {
+      output.replaceChildren();
+      const element = document.createElement('span');
+      element.className = 'message';
+      element.textContent = text;
+      output.append(element);
+    }
+
+    function renderTree(path) {
+      output.replaceChildren();
+      const tree = document.createElement('ol');
+      tree.className = 'tree';
+
+      path.forEach((word) => {
+        const item = document.createElement('li');
+        const node = document.createElement('div');
+        node.className = 'node';
+        node.textContent = word;
+        item.append(node);
+        tree.append(item);
+      });
+
+      output.append(tree);
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const word = input.value.trim().toLowerCase();
+      input.value = word;
+
+      if (!/^[a-z]{4}$/.test(word)) {
+        message('Enter a four-letter word');
+        input.focus();
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Solving';
+      output.replaceChildren();
+
+      try {
+        const response = await fetch('/solve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(word)
+        });
+
+        if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+        const data = await response.json();
+
+        if (Array.isArray(data.solution_path) && data.solution_path.length) {
+          renderTree(data.solution_path);
+        } else {
+          message(data.message || 'No solution found');
+        }
+      } catch (error) {
+        message('Unable to reach the solver');
+        console.error(error);
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Solve';
+      }
+    });
+  </script>
+</body>
+</html>
