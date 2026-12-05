@@ -1,6 +1,8 @@
 # Poople Solver
 
-Small tool that finds a path from any 4 letter word to `poop`, changing one letter at a time and always landing on a real word.
+Simple Python Algorithm to solve any length version of the game 'poople'.
+
+Served frontend is specifically for 'poople': Finds a path from any 4 letter word to `poop`, changing one letter at a time and always landing on a real word.
 
 Example: `cool -> pool -> poop`
 
